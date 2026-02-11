@@ -1,4 +1,4 @@
-import { useAuth } from "@/hooks/use-auth";
+import { useAuth, useProfile } from "@/hooks/use-auth";
 import { useAttendance, useAttendanceActions } from "@/hooks/use-attendance";
 import { useEmployees } from "@/hooks/use-employees";
 import { Layout } from "@/components/Layout";
@@ -16,24 +16,20 @@ import { useState } from "react";
 
 export default function Attendance() {
   const { user } = useAuth();
-  const { employees, isLoading: isLoadingEmployees } = useEmployees();
-  
-  const employee = employees?.find((emp: any) => {
-    const empUserId = typeof emp.userId === 'string' ? emp.userId : emp.userId?._id;
-    return empUserId === user?.id;
-  });
-  const employeeId = employee?._id;
-  
+  const { data: employeeData, isLoading: isLoadingProfile } = useProfile();
+
+  const employeeId = employeeData?._id;
+
   const { data: attendanceRecords, isLoading: isLoadingAttendance } = useAttendance(employeeId ? { employeeId } : undefined);
   const { checkIn, checkOut, isCheckingIn, isCheckingOut } = useAttendanceActions();
   const { updateStatus } = usePresence();
-  
+
   const [workLocation, setWorkLocation] = useState<"office" | "remote">("office");
 
-  const isLoading = isLoadingEmployees || isLoadingAttendance;
+  const isLoading = isLoadingProfile || isLoadingAttendance;
 
   // Sort by date desc
-  const sortedRecords = attendanceRecords?.sort((a: any, b: any) => 
+  const sortedRecords = attendanceRecords?.sort((a: any, b: any) =>
     new Date(b.date).getTime() - new Date(a.date).getTime()
   );
 
@@ -76,28 +72,28 @@ export default function Attendance() {
           <div className="relative z-10">
             <h2 className="text-2xl font-bold mb-2 text-white">{format(new Date(), "EEEE, MMMM do")}</h2>
             <p className="text-slate-300 mb-8 font-mono text-lg">{format(new Date(), "h:mm a")}</p>
-            
+
             <div className="flex flex-col gap-6">
               {!isCheckedIn && !isCheckedOut && (
                 <div className="space-y-4 max-w-sm">
                   <div className="flex items-center gap-3 p-1 bg-white/10 rounded-xl border border-white/10">
-                    <Button 
-                      variant="ghost" 
+                    <Button
+                      variant="ghost"
                       className={cn("flex-1 gap-2 rounded-lg transition-all font-bold", workLocation === 'office' ? "bg-white text-slate-900 shadow-xl" : "text-white hover:bg-white/5")}
                       onClick={() => setWorkLocation('office')}
                     >
                       <MapPin className="h-4 w-4" /> Office
                     </Button>
-                    <Button 
-                      variant="ghost" 
+                    <Button
+                      variant="ghost"
                       className={cn("flex-1 gap-2 rounded-lg transition-all font-bold", workLocation === 'remote' ? "bg-white text-slate-900 shadow-xl" : "text-white hover:bg-white/5")}
                       onClick={() => setWorkLocation('remote')}
                     >
                       <Globe className="h-4 w-4" /> Remote
                     </Button>
                   </div>
-                  
-                  <Button 
+
+                  <Button
                     size="lg"
                     className="w-full bg-emerald-500 hover:bg-emerald-600 text-white border-none text-lg h-14 rounded-xl shadow-lg shadow-emerald-500/30 transition-all hover:scale-[1.02] active:scale-[0.98] font-bold"
                     onClick={() => employeeId && checkIn({ employeeId, workLocation })}
@@ -114,7 +110,7 @@ export default function Attendance() {
                   <div className="flex items-center gap-2 text-emerald-400 font-bold bg-emerald-400/10 w-fit px-3 py-1 rounded-full text-xs uppercase tracking-wider">
                     <Zap className="h-3 w-3 animate-pulse" /> Active at {todayRecord?.workLocation === 'office' ? "Office" : "Remote"}
                   </div>
-                  
+
                   <div className="flex flex-wrap gap-2">
                     {[
                       { id: 'online', label: 'Online', icon: Zap, color: 'bg-emerald-500' },
@@ -128,17 +124,17 @@ export default function Attendance() {
                         size="sm"
                         className={cn(
                           "gap-2 bg-white/10 text-white hover:bg-white/20 hover:text-white transition-all font-bold border border-white/10",
-                          employee?.currentStatus === status.id && "bg-white text-slate-900 border-white ring-2 ring-white/20 hover:bg-white hover:text-slate-900"
+                          employeeData?.currentStatus === status.id && "bg-white text-slate-900 border-white ring-2 ring-white/20 hover:bg-white hover:text-slate-900"
                         )}
                         onClick={() => employeeId && updateStatus.mutate({ employeeId, status: status.id })}
                       >
-                         <status.icon className={cn("h-3 w-3 rounded-full p-0.5", employee?.currentStatus === status.id ? "bg-slate-900 text-white" : status.color)} />
-                         {status.label}
+                        <status.icon className={cn("h-3 w-3 rounded-full p-0.5", employeeData?.currentStatus === status.id ? "bg-slate-900 text-white" : status.color)} />
+                        {status.label}
                       </Button>
                     ))}
                   </div>
 
-                  <Button 
+                  <Button
                     size="lg"
                     className="bg-orange-500 hover:bg-orange-600 text-white border-none text-lg px-8 h-14 rounded-xl shadow-lg shadow-orange-500/30 transition-all hover:scale-[1.02] active:scale-[0.98] font-bold"
                     onClick={() => employeeId && todayRecord && checkOut({ id: todayRecord._id, employeeId })}
@@ -160,7 +156,7 @@ export default function Attendance() {
               )}
             </div>
           </div>
-          
+
           {/* Decorative background circle */}
           <div className="absolute -right-10 -bottom-20 w-64 h-64 bg-white/5 rounded-full blur-3xl" />
         </div>
@@ -198,7 +194,7 @@ export default function Attendance() {
               </span>
             </div>
             {todayRecord?.workLocation && (
-               <div className="flex justify-between items-center p-3 bg-slate-50 rounded-lg border border-slate-100">
+              <div className="flex justify-between items-center p-3 bg-slate-50 rounded-lg border border-slate-100">
                 <span className="text-slate-600 flex items-center gap-2 font-medium">
                   <Globe className="w-4 h-4" /> Location
                 </span>
@@ -216,12 +212,12 @@ export default function Attendance() {
         <h3 className="text-xl font-bold mb-4 text-slate-900">Recent Activity</h3>
         <div className="space-y-3">
           {sortedRecords?.map((record: any) => (
-            <div 
-              key={record.id} 
+            <div
+              key={record.id}
               className="flex items-center justify-between p-4 bg-white rounded-xl border border-slate-100 hover:border-primary/50 hover:shadow-md transition-all"
             >
               <div className="flex items-center gap-4">
-                <div className={cn("w-10 h-10 rounded-full flex items-center justify-center", 
+                <div className={cn("w-10 h-10 rounded-full flex items-center justify-center",
                   record.status === 'present' ? "bg-emerald-100 text-emerald-600" : "bg-red-100 text-red-600"
                 )}>
                   <CalendarIcon className="w-5 h-5" />
@@ -238,7 +234,7 @@ export default function Attendance() {
               </div>
               <div className="text-right">
                 <p className="text-sm font-bold text-slate-700">
-                  {safeFormat(record.checkIn, "h:mm a", "-")} 
+                  {safeFormat(record.checkIn, "h:mm a", "-")}
                   {" → "}
                   {safeFormat(record.checkOut, "h:mm a", "-")}
                 </p>
@@ -246,7 +242,7 @@ export default function Attendance() {
             </div>
           ))}
           {(!sortedRecords || sortedRecords.length === 0) && (
-            <EmptyState 
+            <EmptyState
               icon={CalendarIcon}
               title="No attendance yet"
               description="Your work history will appear here once you check in for the first time."

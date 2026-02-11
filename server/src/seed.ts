@@ -50,7 +50,7 @@ const seed = async () => {
     const empRole = await RoleModel.create({
       companyId: company._id,
       name: "Employee",
-      permissions: ["attendance:view", "leave:request", "performance:self"]
+      permissions: ["attendance:view", "leave:request", "performance:self", "employee:view"]
     });
 
     // Create Departments

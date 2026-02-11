@@ -120,3 +120,17 @@ export function useAuth() {
     isLoggingOut: logoutMutation.isPending,
   };
 }
+
+export function useProfile() {
+  return useQuery({
+    queryKey: ["/api/auth/profile"],
+    queryFn: async () => {
+      const res = await fetch(getApiUrl("/api/auth/profile"), {
+        credentials: 'include',
+      });
+      if (!res.ok) throw new Error("Failed to fetch profile");
+      const json = await res.json();
+      return json.data.employee;
+    },
+  });
+}
